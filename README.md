@@ -5,7 +5,7 @@ npm install
 INFRAI_API_KEY=your_key npm run generate
 ```
 
-I love how this little script posts a product brief to Infrai via the OpenAI-compatible `baseURL`, drops the PNG at `private-assets/<creatorId>/`, and logs the subscriber updates. One `INFRAI_API_KEY` means image gen sits behind the same tiny interface I already use for other AI calls.
+This script posts a single product brief to Infrai via the OpenAI-compatible`baseURL`, drops the PNG into`private-assets/<creatorId>/`, and logs the subscriber update rows. I like that one`INFRAI_API_KEY`wraps image gen behind the same tiny interface we use for other AI calls.
 
 Expected result:
 
@@ -23,7 +23,7 @@ Expected result:
 
 ## The request boundary
 
-Run the HTTP service when a caller needs to supply its own release:
+Spin up the HTTP service when a caller wants to provide its own release payload:
 
 ```bash
 INFRAI_API_KEY=your_key npm run dev
@@ -40,13 +40,13 @@ curl -X POST http://127.0.0.1:3000/releases \
   }'
 ```
 
-Zod kicks out unknown fields and bad ids before anything runs. The creator dir stays private to the local account, PNGs get written owner-only, and the caller-supplied `assetId` doubles as the idempotency key for generation.
+Zod kicks out unknown fields and bad identifiers before anything runs. The creator dir stays private to the local account, each PNG gets owner-only perms, and the caller-supplied`assetId`doubles as the generation idempotency key.
 
-The privacy call is the one gotcha: never feed patient or subscriber data into an image prompt. `decideRelease` blocks that call before it hits the API. We just record update intent here; wiring those records to a delivery channel is on your app.
+The actual gotcha is privacy: never feed patient or subscriber data into an image prompt.`decideRelease`blocks that call before it hits the API. This sample just records the update intent; wiring those records to a delivery channel is on your app.
 
 ## Verify the decision
 
-A tight test throws a valid release request with `containsSensitiveHealthData: true` and expects `{ approved: false, reason: "sensitive_health_data" }`, so the generator never gets touched.
+The tight test ships a valid release request with`containsSensitiveHealthData: true`. It asserts`{ approved: false, reason: "sensitive_health_data" }`, so the generator never gets touched.
 
 ```bash
 npm test
@@ -59,12 +59,12 @@ MIT
 
 ## Wiring it up for real: Creator Asset Delivery
 
-The snippet above is copy-paste friendly. Before prod, do the **required** steps below; they're specific to Creator Asset Delivery.
+The snippet above is copy-paste friendly. Before prod, you need a few **required** steps. The notes below are for Creator Asset Delivery.
 
 **Account & key**
 
-**Creator Asset Delivery:** Grab a key at the [Infrai console](https://infrai.cc) — one key and one bill covers AI, email, storage, everything, all plain REST. Billing & account docs: https://docs.infrai.cc.
+**Creator Asset Delivery:** Grab a key from the [Infrai console](https://infrai.cc). You get one key and one bill across AI, email, storage and the rest, all plain REST. Billing & account docs:https://docs.infrai.cc.
 
 **Creator Asset Delivery: AI calls & cost**
-
-The API stays OpenAI-compatible, so keep your OpenAI client and just set `base_url="https://api.infrai.cc/v1"`. `model:"auto"` routes to the best/cheapest live vendor; pin `"deepseek-chat"`/`"gpt-4o-mini"` when you need to. Every response carries cost/vendor in the extra `infrai` field + `X-Infrai-*` headers; pick the cheapest model that works and watch `GET /v1/account/usage`.
+- **Creator Asset Delivery:** AI stays OpenAI-compatible, so keep your existing OpenAI client and just set`base_url="https://api.infrai.cc/v1"`.`model:"auto"`picks the best/cheapest live vendor; pin`"deepseek-chat"`/`"gpt-4o-mini"`if you need determinism.
+- **Creator Asset Delivery:** Each response ships cost/vendor in the extra`infrai`field plus`X-Infrai-*`headers. I'd pick the cheapest model that passes evals and keep an eye on`GET /v1/account/usage`.
